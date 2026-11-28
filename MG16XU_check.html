@@ -1,0 +1,123 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>MG16XU声返りチェック</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=Zen+Kaku+Gothic+New:wght@700;900&display=swap">
+<style>
+/* layout: 1カラム。音の経路図 → 切り分け → 原因別の対処 → 確認 */
+:root{--bg:#f3f6f7;--surface:#fff;--fg:#17242b;--muted:#53656e;--line:#cdd9de;--accent:#08706f;--on-accent:#fff;--alert:#b3365b;--alert-bg:#fbeaf0;
+--display:"Zen Kaku Gothic New",sans-serif;--body:"BIZ UDPGothic",sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101a1f;--surface:#18252c;--fg:#e8f0f2;--muted:#a3b7bf;--line:#31454e;--accent:#5fd0c8;--on-accent:#082322;--alert:#ff8fb0;--alert-bg:#3a1d29;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#101a1f;--surface:#18252c;--fg:#e8f0f2;--muted:#a3b7bf;--line:#31454e;--accent:#5fd0c8;--on-accent:#082322;--alert:#ff8fb0;--alert-bg:#3a1d29;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font:16px/1.8 var(--body)}
+main{max-width:44rem;margin:0 auto;padding-block:2rem 3rem;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--display);line-height:1.4;text-wrap:balance;margin:0}
+h1{font-size:1.8rem;font-weight:900}
+h2{font-size:1.35rem;margin:2.75rem 0 .75rem}
+h3{font-size:1.05rem;margin:1.25rem 0 .25rem}
+p{margin:.5rem 0}ul{margin:.25rem 0;padding-left:1.3em}li{margin:.25rem 0}
+.muted{color:var(--muted);font-size:.9rem}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:1rem 1.1rem}
+.path{list-style:none;padding:0;margin:1rem 0 0;border-left:3px solid var(--alert);}
+.path li{padding:.15rem 0 .15rem 1rem}
+.path li:not(:last-child)::after{content:"↓";display:block;color:var(--alert);font-weight:700;line-height:1.2}
+.path li:last-child{color:var(--alert);font-weight:700}
+.q{font-weight:700}
+.btns{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:.75rem}
+button{font:700 1rem var(--body);padding:.65rem 1.1rem;border-radius:6px;border:2px solid var(--accent);background:var(--accent);color:var(--on-accent);cursor:pointer}
+button.sub{background:transparent;color:var(--accent)}
+button:focus-visible,a:focus-visible{outline:3px solid var(--fg);outline-offset:2px}
+#step-label{color:var(--accent);font-weight:700;font-size:.9rem}
+section.cause{scroll-margin-top:1rem}
+section.cause.hit{outline:3px solid var(--alert);outline-offset:8px;border-radius:4px}
+.tag{font-family:var(--display);color:var(--accent)}
+.note{background:var(--alert-bg);border-radius:6px;padding:.7rem .9rem;margin:.75rem 0}
+a{color:var(--accent);overflow-wrap:anywhere}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:.95rem}th,td{border:1px solid var(--line);padding:.5rem .6rem;text-align:left;vertical-align:top;background:var(--surface)}th{white-space:nowrap}
+</style>
+<main>
+<header>
+<h1><span style="display:inline-block">MG16XUのコラボ配信で、</span><span style="display:inline-block">相手に自分の声が</span><span style="display:inline-block">返るとき</span></h1>
+<p>YAMAHA MG16XUをPCにUSB接続し、TikTok LIVE Studioで配信する人向けの手順です。直すのは<strong>声が返っていない側(自分)の環境</strong>です。</p>
+<div class="panel"><strong>一番疑わしい戻り道</strong>
+<ol class="path"><li>相手の声がPCで再生される</li><li>USBでMG16XUのCH15/16に入る</li><li>[ST]がオンだとSTEREO L/Rバスに混ざる</li><li>USBでPCへ送られ、相手に自分の声が返る</li></ol>
+<p class="muted">[LINE/USB]スイッチがUSB側のときに起きます。</p></div>
+</header>
+
+<h2>切り分け</h2>
+<p>相手に話し続けてもらい、返りが消えるかを答えてもらいます。<strong>操作前にヘッドホン音量を下げてください。</strong></p>
+<div class="panel" aria-live="polite">
+<div id="step-label">ステップ 1 / 3</div>
+<p class="q" id="q"></p>
+<div class="btns"><button type="button" id="yes">消えた</button><button type="button" id="no" class="sub">まだ返る</button><button type="button" id="reset" class="sub" hidden>最初からやり直す</button></div>
+</div>
+<p class="muted">手順の一覧です。</p>
+<div class="scroll"><table>
+<tr><th>手順</th><th>操作</th><th>消えた場合</th></tr>
+<tr><td>1</td><td>CH15/16の[ON]をオフ(相手の声は[PFL]で聞けます)</td><td>対処A</td></tr>
+<tr><td>2</td><td>CH15/16を戻し、全マイクの[ON]をオフ</td><td>対処B</td></tr>
+<tr><td>3</td><td>マイクを戻し、LIVE StudioのPC音声をミュート</td><td>対処C</td></tr>
+</table></div>
+<p class="muted">手順1の間は、PCで流す伴奏が配信から消えることがあります。</p>
+
+<section class="cause" id="a">
+<h2><span class="tag">対処A</span> ミキサー内の回り込み</h2>
+<p>CH15/16を次の状態にしてから、[ON]を戻します。</p>
+<ul><li><strong>[ST]</strong>:オフ</li><li><strong>[1-2]と[3-4]</strong>:オフ(GROUP経由でSTEREOに入るのを防ぐ)</li><li><strong>[AUX4/FX]</strong>:最小(内蔵エフェクト経由の回り込みを防ぐ)</li></ul>
+<h3>相手の声の聞き方</h3>
+<ul>
+<li><strong>手軽な方法:</strong>CH15/16、マイク、伴奏など、聞きたいチャンネルの[PFL]をすべてオンにします。PFL中はSTEREOの音をモニターできません。フェーダー前の音なので聞こえるバランスが変わります。リバーブの聞こえ方も確認してください。</li>
+<li><strong>音量を細かく調整する方法:</strong>聞きたいチャンネルの[AUX1]を上げ、[PRE]をオンにします。AUX1の出力を別のヘッドホンアンプにつないで聞きます。</li>
+</ul>
+<h3>伴奏の流し方</h3>
+<p>上の設定では、USBに戻るPCの音は配信に乗りません。次のどれかを使います。</p>
+<ul>
+<li><strong>別の端末で再生:</strong>CH13/14などに入れて[ST]をオン</li>
+<li><strong>同じPCで再生:</strong>LIVE Studioで伴奏アプリの音だけを取り込む</li>
+<li><strong>相手の声の出力先を分ける:</strong>Audio mixer → Advanced Settings → Speaker for co-hosting creators でミキサー以外を選ぶ。相手の声がUSBに来なくなれば、伴奏はCH15/16の[ST]オンで使えます。相手の声は選んだ出力先で聞きます</li>
+</ul>
+</section>
+
+<section class="cause" id="b">
+<h2><span class="tag">対処B</span> マイクが相手の声を拾っている</h2>
+<ul><li>モニタースピーカーを切り、密閉型ヘッドホンを使う</li><li>ヘッドホン音量とマイクのGAINを下げる</li><li>使っていないマイクの[ON]はオフにする</li></ul>
+</section>
+
+<section class="cause" id="c">
+<h2><span class="tag">対処C</span> LIVE Studioの取り込み設定</h2>
+<ul><li>PC全体の音を取り込まず、伴奏アプリの音だけを取り込む</li><li>マイク入力はMG16XUの1つだけにし、Webカメラのマイクは外す</li></ul>
+</section>
+
+<h2>どれでも消えないとき</h2>
+<ul><li>LIVE Studioに、ほかの音声入力が追加されていないか確認する</li><li>相手の配信環境を確認してもらう(3人以上なら他の参加者も)</li></ul>
+
+<h2>スマホで配信する場合</h2>
+<p>配線が変わるため、上の手順の代わりに次の考え方で組みます。</p>
+<ul><li>スマホへ送る音はAUX1で作り、マイクと伴奏の[AUX1]だけを上げる</li><li>相手の声が入るチャンネルは[AUX1]と[AUX4/FX]を最小にする</li><li>接続には、音量レベルと端子を合わせる機器が必要です</li></ul>
+
+<h2>直ったか確認する</h2>
+<p>短いコラボを試して、次の2つを確認します。</p>
+<ul><li>相手に自分の声が返らない</li><li>自分の声と伴奏がリスナーに届いている</li></ul>
+
+<h2>参考情報</h2>
+<ul class="muted">
+<li><a href="https://data.yamaha.com/files/download/other_assets/4/1506954/mg16x_ja_om_a0.pdf">ヤマハ MGシリーズ取扱説明書</a></li>
+<li><a href="https://www.tiktok.com/live/studio/help/article/FAQ/Solving-echo-issues?lang=en">TikTok LIVE Studio ヘルプ:Solving echo issues</a></li>
+</ul>
+<p class="muted">2026年11月28日時点の資料をもとに組み立てた手順で、実機での検証はしていません。LIVE Studioの項目名は英語版の表記です。</p>
+</main>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const qs=["CH15/16の[ON]をオフにしてください。返りは消えましたか?","CH15/16の[ON]を戻し、全マイクの[ON]をオフにしてください。返りは消えましたか?","マイクの[ON]を戻し、LIVE StudioのPC音声をミュートしてください。返りは消えましたか?"];
+const res=[["a","結果:対処A","ミキサー内で回り込んでいる可能性が高いです。下の赤枠を試してください。"],["b","結果:対処B","マイクが相手の声を拾っている可能性が高いです。下の赤枠を試してください。"],["c","結果:対処C","LIVE StudioがPCの音を取り込んでいる可能性があります。下の赤枠を試してください。"]];
+let i=0;
+function show(label,text,done,hit){$("step-label").textContent=label;$("q").textContent=text;$("yes").hidden=$("no").hidden=done;$("reset").hidden=!done;["a","b","c"].forEach(k=>$(k).classList.toggle("hit",k===hit))}
+function ask(){show("ステップ "+(i+1)+" / 3",qs[i],false,"")}
+$("yes").onclick=()=>show(res[i][1],res[i][2],true,res[i][0]);
+$("no").onclick=()=>{if(i<2){i++;ask()}else show("結果:ほかの原因","ミュートを戻し、LIVE Studioの他の音声入力と、相手側の配信環境を確認してください。",true,"")};
+$("reset").onclick=()=>{i=0;ask()};
+ask();
+})();
+</script>
+
+</body></html>
