@@ -1,0 +1,116 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>コラボ配信の声返りチェック</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=Zen+Kaku+Gothic+New:wght@700;900&display=swap">
+<style>
+/* layout: 1カラム。音の経路図 → 切り分け → 原因別の対処 → 確認 */
+:root{--bg:#f3f6f7;--surface:#fff;--fg:#17242b;--muted:#53656e;--line:#cdd9de;--accent:#08706f;--on-accent:#fff;--alert:#b3365b;--alert-bg:#fbeaf0;
+--display:"Zen Kaku Gothic New",sans-serif;--body:"BIZ UDPGothic",sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101a1f;--surface:#18252c;--fg:#e8f0f2;--muted:#a3b7bf;--line:#31454e;--accent:#5fd0c8;--on-accent:#082322;--alert:#ff8fb0;--alert-bg:#3a1d29;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#101a1f;--surface:#18252c;--fg:#e8f0f2;--muted:#a3b7bf;--line:#31454e;--accent:#5fd0c8;--on-accent:#082322;--alert:#ff8fb0;--alert-bg:#3a1d29;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font:16px/1.8 var(--body)}
+main{max-width:44rem;margin:0 auto;padding-block:2rem 3rem;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--display);line-height:1.4;text-wrap:balance;margin:0}
+h1{font-size:1.8rem;font-weight:900}
+h2{font-size:1.35rem;margin:2.75rem 0 .75rem}
+h3{font-size:1.05rem;margin:1.25rem 0 .25rem}
+p{margin:.5rem 0}ul{margin:.25rem 0;padding-left:1.3em}li{margin:.25rem 0}
+.muted{color:var(--muted);font-size:.9rem}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:1rem 1.1rem}
+.path{list-style:none;padding:0;margin:1rem 0 0;border-left:3px solid var(--alert);}
+.path li{padding:.15rem 0 .15rem 1rem}
+.path li:not(:last-child)::after{content:"↓";display:block;color:var(--alert);font-weight:700;line-height:1.2}
+.path li:last-child{color:var(--alert);font-weight:700}
+.q{font-weight:700}
+.btns{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:.75rem}
+button{font:700 1rem var(--body);padding:.65rem 1.1rem;border-radius:6px;border:2px solid var(--accent);background:var(--accent);color:var(--on-accent);cursor:pointer}
+button.sub{background:transparent;color:var(--accent)}
+button:focus-visible,a:focus-visible{outline:3px solid var(--fg);outline-offset:2px}
+#step-label{color:var(--accent);font-weight:700;font-size:.9rem}
+section.cause{scroll-margin-top:1rem}
+section.cause.hit{outline:3px solid var(--alert);outline-offset:8px;border-radius:4px}
+.tag{font-family:var(--display);color:var(--accent)}
+.note{background:var(--alert-bg);border-radius:6px;padding:.7rem .9rem;margin:.75rem 0}
+a{color:var(--accent);overflow-wrap:anywhere}
+</style>
+<main>
+<header>
+<h1><span style="display:inline-block">コラボ相手に、</span><span style="display:inline-block">相手自身の声が</span><span style="display:inline-block">返るとき</span></h1>
+<p>相手の配信者だけが「自分の声がハウリングする」と感じる場合の、切り分けと直し方です。チェックするのは、おもに<strong>声が返っていない側(あなた)の配信環境</strong>です。</p>
+<div class="panel"><strong>よくある音の戻り方</strong>
+<ol class="path"><li>相手が話す</li><li>あなたの端末や機材で相手の声が再生される</li><li>あなたが送る音に、その声が混ざる</li><li>相手に自分の声が返る</li></ol></div>
+</header>
+
+<h2>3ステップで切り分ける</h2>
+<p>コラボ中、相手に話し続けてもらいながら試します。聞こえ方は相手に答えてもらいます。</p>
+<div class="panel" aria-live="polite">
+<div id="step-label">ステップ 1 / 3</div>
+<p class="q" id="q">あなたのマイクだけを全部ミュートしてください(カメラやスマホ本体のマイクも)。相手の声の返りは消えましたか?</p>
+<div class="btns"><button type="button" id="yes">消えた</button><button type="button" id="no" class="sub">まだ返る</button><button type="button" id="reset" class="sub" hidden>最初からやり直す</button></div>
+</div>
+<p class="muted">手順の全体:①マイクだけミュートで消える → 原因A。②配信に送る音を全部ミュート(PCはマイクとPC音声の両方)して消える → 原因B。③それでも残る → 相手側(3人以上なら他の参加者も)を確認。</p>
+<p class="muted">ヤマハAG03MK2は、STREAMING OUTがDRY CH 1-2Gのとき本体のMUTEボタンが効きません。配信アプリ側でミュートしてください。</p>
+
+<section class="cause" id="a">
+<h2><span class="tag">原因A</span> マイクが相手の声を拾っている</h2>
+<ul>
+<li>スピーカーを切り、イヤホンかヘッドホンを使う(密閉型が音漏れしにくいです)</li>
+<li>機材をつないだ状態で、相手の声が本体スピーカーから出ていないか確かめる</li>
+<li>イヤホンの音量とマイクのゲインを下げる</li>
+<li>マイクは1つにする(Webカメラ内蔵マイクが同時にオンになりがちです)</li>
+</ul>
+</section>
+
+<section class="cause" id="b">
+<h2><span class="tag">原因B</span> 機材やソフトの中で音が回り込んでいる</h2>
+<h3>オーディオインターフェース・ミキサー</h3>
+<ul>
+<li>ループバックをオフにする</li>
+<li>ヤマハAG03MK2は「STREAMING OUT」を<strong>INPUT MIX</strong>にする(旧型のAG03は「TO PC」スイッチ)</li>
+<li>MIX MINUSは自分の声をヘッドホンに出さないためのスイッチです。相手への返りを止める目的では使えません</li>
+</ul>
+<div class="note"><strong>伴奏を流す人は注意。</strong>INPUT MIXでは、配信端末で再生した伴奏も届かなくなります。別の端末で再生してミキサーのAUX端子に入れるか、PCなら伴奏アプリの音だけを配信ソフトに取り込みます。</div>
+<h3>TikTok LIVE Studio(PC)</h3>
+<p>公式ヘルプの案内です。画面の表示名は英語版のものです。</p>
+<ul>
+<li>サウンドカードを使わない場合:マイクが複数追加されていないか確認する。PCスピーカーならマイク設定のecho cancellationをオンにする(ヘッドホン推奨)</li>
+<li>サウンドカードで出力が1つの場合:内部再生(internal playback)をオフにする</li>
+<li>出力が複数の場合:Audio mixer → Advanced Settings → Speaker for co-hosting creators で、相手の声を別のスピーカーに分ける</li>
+<li>Discordやゲーム内ボイスチャットを併用しているときは、どちらかの通話をミュートする</li>
+</ul>
+<h3>OBSを併用している場合</h3>
+<p>デスクトップ音声に相手の声が入っていないか確認し、必要な音だけを取り込みます。</p>
+</section>
+
+<h2>直ったか確認する</h2>
+<ul>
+<li>本番と同じ機材と配線で、短いコラボをする</li>
+<li>相手が話したとき、声が返らないことを相手に確認してもらう</li>
+<li>自分の声と伴奏が、リスナーに届いていることも確認する</li>
+<li>歌う場合、echo cancellationで音質が変わることがあるので試聴する</li>
+</ul>
+<p class="muted">直らないときは、機材のメーカーに問い合わせてください。相談時は「スマホかPCか」「機材の型番」「伴奏の流し方」「どのステップで消えたか」を伝えると話が早く進みます。</p>
+
+<h2>参考情報</h2>
+<ul class="muted">
+<li><a href="https://www.tiktok.com/live/studio/help/article/FAQ/Solving-echo-issues?lang=en">TikTok LIVE Studio ヘルプ:Solving echo issues</a></li>
+<li><a href="https://www.tiktok.com/live/studio/help/article/Boost-viewer-engagement/Gaming-Co-host?lang=en">TikTok LIVE Studio ヘルプ:Game together with new co-host layouts</a></li>
+<li><a href="https://data.yamaha.com/files/download/other_assets/1/1549761/AG06MK2_user_guide_Ja_C0.pdf">ヤマハ AG06MK2/AG03MK2 ユーザーガイド</a></li>
+<li><a href="https://usa.yamaha.com/products/music_production/interfaces/ag_series/faq.html">ヤマハ AGシリーズ(旧型)FAQ</a></li>
+</ul>
+<p class="muted">2026年11月28日時点の情報をもとにしています。アプリの更新で画面や項目名が変わることがあります。</p>
+</main>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const q2="マイクを戻してから、配信に送る音を全部ミュートしてください(PCはマイクとPC音声の両方)。返りは消えましたか?";
+const q1=$("q").textContent;let step=1;
+function mark(id){["a","b"].forEach(k=>$(k).classList.toggle("hit",k===id))}
+function end(label,text,id){$("step-label").textContent=label;$("q").textContent=text;$("yes").hidden=$("no").hidden=true;$("reset").hidden=false;mark(id)}
+$("yes").onclick=()=>{if(step===1)end("結果:原因A","マイクが相手の声を拾っている可能性が高いです。下の赤枠「原因A」を試してください。","a");else end("結果:原因B","機材やソフトの中で音が回り込んでいる可能性が高いです。下の赤枠「原因B」を試してください。","b")};
+$("no").onclick=()=>{if(step===1){step=2;$("step-label").textContent="ステップ 2 / 3";$("q").textContent=q2}else end("ステップ 3 / 3","相手側を確認してもらいましょう。相手の配信ソフトや機材が、自分の声をモニター再生していないかを見ます。3人以上なら他の参加者も同じように確認します。","")};
+$("reset").onclick=()=>{step=1;$("step-label").textContent="ステップ 1 / 3";$("q").textContent=q1;$("yes").hidden=$("no").hidden=false;$("reset").hidden=true;mark("")};
+})();
+</script>
+
+</body></html>
